@@ -15,7 +15,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class ChestPortals extends JavaPlugin implements Listener {
 
-    private final NamespacedKey destLocKey = new NamespacedKey(this, "cportal_dest_loc");
+    private final NamespacedKey destinationKey = new NamespacedKey(this, "cportal_destination");
 
     @Override
     public void onEnable() {
@@ -26,32 +26,30 @@ public final class ChestPortals extends JavaPlugin implements Listener {
     public void HopperInsertItem(InventoryMoveItemEvent event) {
         //long startTime = System.nanoTime();
 
-        if (event.getDestination().getType() != InventoryType.CHEST) return; // Not a chest
+        if (event.getDestination().getType() != InventoryType.CHEST) return; // If not a chest
         ItemStack movedItem = event.getItem();
         Location location = event.getDestination().getLocation();
-        if (location == null) return; // Idk why this is needed, kinda annoying
+        if ( location == null ) return; // Idk why this is needed, kinda annoying
 
-        ItemFrame sourceFrame = location.clone().add(0.5,-0.03125,0.5).getNearbyEntitiesByType(ItemFrame.class, 0.01,
+        ItemFrame sourceFrame = location.clone().add(0.5,-0.03125,0.5).getNearbyEntitiesByType( ItemFrame.class, 0.01,
                 itemFrame -> !itemFrame.getItem().getType().isAir()
-
         ).stream().findFirst().orElse(null);
-        if (sourceFrame == null) return; // If there isn't a frame below the chest
+        if ( sourceFrame == null ) return; // If there isn't a frame below the chest
 
-        int[] arrDestLoc = sourceFrame.getPersistentDataContainer().get(destLocKey, PersistentDataType.INTEGER_ARRAY);
+        int[] destPositionArr = sourceFrame.getPersistentDataContainer().get( destinationKey, PersistentDataType.INTEGER_ARRAY ); // Used for fast method
+
         boolean fastUsed = false;
-
         Block destBlock = null;
-
         // "Fast" method, more optimised
-        if (arrDestLoc != null && arrDestLoc.length == 3) {
+        if ( destPositionArr != null && destPositionArr.length == 3 ) { // If PDC data is valid {x,y,z}
 
-            Location destination = new Location(location.getWorld(), arrDestLoc[0], arrDestLoc[1], arrDestLoc[2]);
-            if (destination.getBlock().getType() == Material.CHEST) {
+            Location destination = new Location(location.getWorld(), destPositionArr[0], destPositionArr[1], destPositionArr[2]);
+            if (destination.getBlock().getType() == Material.CHEST) { // If position in PDC is a chest
                 if ( destination.clone().add(0.5,1.03125,0.5).getNearbyEntitiesByType(ItemFrame.class, 0.01,
                         itemFrame ->
                                 itemFrame.getItem().getType() == sourceFrame.getItem().getType()
                                 && itemFrame.getUniqueId() != sourceFrame.getUniqueId()
-                ).stream().findFirst().orElse(null) != null) {
+                ).stream().findFirst().orElse(null) != null ) { // If there is a matching frame above this destination chest
                     destBlock = destination.getBlock();
                     fastUsed = true;
                 }
@@ -59,7 +57,7 @@ public final class ChestPortals extends JavaPlugin implements Listener {
         }
 
         // "Slow" method, likely first use
-        if (!fastUsed) {
+        if ( !fastUsed ) { // Only done if the fast method can't find anything
             ItemFrame destFrame = location.getNearbyEntitiesByType(ItemFrame.class, 32,
                     itemFrame ->
                             itemFrame.getItem().getType() == sourceFrame.getItem().getType()
@@ -72,8 +70,11 @@ public final class ChestPortals extends JavaPlugin implements Listener {
         }
 
         if ( !(destBlock.getState() instanceof Chest destChest) ) return; // If there isn't an end chest
-        else if (!fastUsed) {
-            sourceFrame.getPersistentDataContainer().set(destLocKey, PersistentDataType.INTEGER_ARRAY, new int[]{destBlock.getX(), destBlock.getY(), destBlock.getZ()} );
+        else if ( !fastUsed ) {
+            sourceFrame.getPersistentDataContainer().set(
+                    destinationKey, PersistentDataType.INTEGER_ARRAY,
+                    new int[]{ destBlock.getX(), destBlock.getY(), destBlock.getZ() }
+            );
         }
 
         event.setCancelled(true);
