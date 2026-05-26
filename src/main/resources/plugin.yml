@@ -1,0 +1,10 @@
+name: chest-portals
+description: @description@
+version: '@version@'
+
+main: me.deac.chestPortals.ChestPortals
+api-version: '1.21'
+load: POSTWORLD
+
+authors: [ DeactivatedMan ]
+website: https://buymeacoffee.com/deactivatedman
