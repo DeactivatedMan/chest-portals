@@ -47,14 +47,14 @@ public final class ChestPortals extends JavaPlugin implements Listener {
 
             Location destination = new Location(location.getWorld(), arrDestLoc[0], arrDestLoc[1], arrDestLoc[2]);
             if (destination.getBlock().getType() == Material.CHEST) {
-                ItemFrame destFrame = destination.clone().add(0.5,1.03125,0.5).getNearbyEntitiesByType(ItemFrame.class, 0.01,
+                if ( destination.clone().add(0.5,1.03125,0.5).getNearbyEntitiesByType(ItemFrame.class, 0.01,
                         itemFrame ->
                                 itemFrame.getItem().getType() == sourceFrame.getItem().getType()
                                 && itemFrame.getUniqueId() != sourceFrame.getUniqueId()
-                ).stream().findFirst().orElse(null);
-
-                destBlock = destination.getBlock();
-                fastUsed = true;
+                ).stream().findFirst().orElse(null) != null) {
+                    destBlock = destination.getBlock();
+                    fastUsed = true;
+                }
             }
         }
 
